@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>접은 게임의 최애가 나를 기억한다</title>
+<!-- 카메라 구멍 아래까지 그리고(viewport-fit), 두 번 두드려도 커지지 않는다. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04070f">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="3년 만에 켠 게임. 로비에 세워 둔 최애가 나를 보고 있었다. 설치 없이 바로 보는 1장 체험판 · 비공식 팬게임 · 무료">
+<link rel="canonical" href="https://e7gear.github.io/remember/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://e7gear.github.io/remember/">
+<meta property="og:title" content="접은 게임의 최애가 나를 기억한다">
+<meta property="og:description" content="3년 만에 켠 게임. 로비에 세워 둔 최애가 나를 보고 있었다. 설치 없이 바로 보는 1장 체험판 · 비공식 팬게임 · 무료">
+<meta property="og:image" content="https://e7gear.github.io/remember/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<style>
+  @font-face { font-family: "이야기"; src: url("page.ttf") format("truetype"); font-display: block; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #04070f; overflow: hidden; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+         font-family: "이야기", "Noto Serif KR", "Nanum Myeongjo", AppleMyungjo, serif; color: #eef1fa; }
+  #screen { position: absolute; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; background: #000; outline: none; touch-action: none; }
+
+  /* 받는 동안과 소리 고르기. 휴대폰을 세워 들었으면 게임과 똑같이 오른쪽으로 90도 돌린다. */
+  #gate { position: absolute; left: 50%; top: 50%; width: 100vw; height: 100%; transform: translate(-50%, -50%); background: #04070f;
+          display: flex; align-items: center; justify-content: center; transition: opacity .6s; z-index: 2; }
+  #gate.turned { width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+  #gate.gone { opacity: 0; pointer-events: none; }
+  #bar { width: min(46%, 420px); height: 3px; border-radius: 2px; background: rgba(168,180,206,.22); overflow: hidden; }
+  #fill { width: 0; height: 100%; background: #ecce86; transition: width .3s; }
+  #pick { display: none; flex-direction: column; align-items: center; gap: clamp(10px, 3.2vmin, 22px); }
+  .open #bar { display: none; }
+  .open #pick { display: flex; }
+  #gate button { font: inherit; color: #eef1fa; background: none; border: 0; border-radius: 10px; min-height: 52px; min-width: 260px;
+                 font-size: clamp(20px, 5.2vmin, 32px); padding: 8px 26px; cursor: pointer; }
+  #gate button:hover, #gate button:focus-visible { background: rgba(150,180,240,.16); outline: none; }
+  #gate button.small { font-size: clamp(15px, 3.6vmin, 20px); color: #a8b4ce; min-height: 46px; }
+  #trouble { display: none; max-width: 80%; text-align: center; line-height: 1.7; font-size: 17px; color: #a8b4ce; }
+
+  /* 이름 입력. 글자판이 뜨는 방향(휴대폰이 놓인 방향)에 맞춘다. */
+  #name { position: absolute; left: 0; right: 0; top: 0; height: 100%; display: none; align-items: center; justify-content: center; z-index: 1;
+          background: rgba(4,7,16,.55); padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
+  #name.on { display: flex; }
+  #name.turned { background: rgba(4,7,16,.92); }
+  #name form { width: min(100%, 450px); padding: 20px 24px; border-radius: 16px; background: rgba(22,27,38,.97); border: 1px solid rgba(150,170,210,.28);
+               display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: center; }
+  #name label { grid-column: 1 / -1; text-align: center; font-size: 21px; }
+  #name input { grid-column: 1 / -1; font: 21px "Noto Serif KR", "Nanum Myeongjo", AppleMyungjo, serif; text-align: center; color: #eef1fa; background: #080b12;
+                border: 1px solid rgba(150,170,210,.30); border-radius: 10px; height: 50px; width: 100%; padding: 0 14px; outline: none;
+                -webkit-user-select: text; user-select: text; -webkit-appearance: none; appearance: none; }
+  #name input:focus { border-color: #9fb8e8; }
+  #notice { font-size: 14px; color: #ffc79e; min-height: 20px; }
+  #count { font-size: 14px; color: #a8b4ce; }
+  #count.over { color: #ffc79e; }
+  #name button { grid-column: 1 / -1; justify-self: center; font: inherit; font-size: 18px; min-width: 160px; min-height: 48px; color: #eef1fa;
+                 background: #232c3d; border: 1px solid rgba(150,170,210,.45); border-radius: 10px; cursor: pointer; }
+  /* 가로로 든 휴대폰에 글자판이 올라와 자리가 좁으면 한 줄로 모은다. */
+  #name.short form { grid-template-columns: 1fr auto auto; padding: 8px 12px; gap: 4px 10px; width: min(100%, 640px); }
+  #name.short label { display: none; }
+  #name.short input { grid-column: 1; height: 46px; }
+  #name.short button { grid-column: 2 / 4; grid-row: 1; min-width: 92px; min-height: 46px; }
+  #name.short #notice { grid-column: 1; grid-row: 2; }
+  #name.short #count { grid-column: 3; grid-row: 2; }
+  #probe { position: fixed; visibility: hidden; pointer-events: none; left: 0; top: 0; width: 0; height: 0;
+           padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+</head>
+<body>
+<div id="screen">
+  <canvas id="unity-canvas" tabindex="0"></canvas>
+</div>
+<div id="name"><form novalidate autocomplete="off">
+  <label for="who">이름을 입력하세요</label>
+  <input id="who" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+  <span id="notice" role="status"></span><span id="count"></span>
+  <button type="submit">확인</button>
+</form></div>
+<div id="gate">
+  <div id="bar"><div id="fill"></div></div>
+  <div id="pick">
+    <button id="loud">소리 켜고 시작</button>
+    <button id="quiet">소리 끄고 시작</button>
+    <button id="wide" class="small">전체 화면</button>
+  </div>
+  <div id="trouble"></div>
+</div>
+<div id="probe"></div>
+<script>
+(function () {
+  "use strict";
+  // 이 페이지는 아무것도 밖으로 보내지 않는다. 저장은 이 브라우저의 localStorage에만 한다.
+  var $ = function (id) { return document.getElementById(id); };
+  var SAVE = "fangame-choego-save", query = new URLSearchParams(location.search);
+  var here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var gate = $("gate"), canvas = $("unity-canvas"), panel = $("name"), field = $("who");
+  var root = document.documentElement;
+
+  var game = window.FanGame = {
+    // 손가락으로 만지는 기기면 휴대폰의 모습으로 그린다. 이 PC에서 볼 때만 ?phone=1로 바꿔 볼 수 있다.
+    phone: matchMedia("(hover: none) and (pointer: coarse)").matches || (here && query.get("phone") === "1"),
+    args: here ? (query.get("args") || "") : "",
+    soundOn: true, refresh: 0, insets: [0, 0, 0, 0], audio: null,
+
+    read: function () { try { return localStorage.getItem(SAVE) || ""; } catch (e) { return ""; } },
+    write: function (text) { try { localStorage.setItem(SAVE, text); } catch (e) { /* 저장을 막은 브라우저에서도 이야기는 볼 수 있다 */ } },
+
+    canWiden: function () { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); },
+    isWide: function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+    widen: function () {
+      var done = game.isWide() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+                               : (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+      if (done && done.catch) done.catch(function () {});
+    },
+    ready: function () { fill(1); if (here && game.args) start(query.get("sound") === "1"); else gate.classList.add("open"); }
+  };
+
+  // ---- 화면 크기 ----
+  function turned() { return game.phone && innerHeight > innerWidth; }
+  function fit() {
+    gate.classList.toggle("turned", turned());
+    panel.classList.toggle("turned", turned());
+    var p = getComputedStyle($("probe")), w = innerWidth || 1, h = innerHeight || 1;
+    game.insets = [parseFloat(p.paddingLeft) / w || 0, parseFloat(p.paddingTop) / h || 0, parseFloat(p.paddingRight) / w || 0, parseFloat(p.paddingBottom) / h || 0];
+    placeName();
+  }
+  addEventListener("resize", fit);
+  addEventListener("orientationchange", function () { setTimeout(fit, 300); });
+
+  // ---- 이름 입력 ----
+  var frozen = null, submitted = false;
+  function placeName() {
+    if (!panel.classList.contains("on")) return;
+    // 글자판이 가린 곳을 뺀, 실제로 보이는 자리에 놓는다.
+    var v = window.visualViewport, h = v ? v.height : innerHeight;
+    panel.style.top = (v ? v.offsetTop : 0) + "px";
+    panel.style.height = h + "px";
+    panel.classList.toggle("short", h < 300);
+  }
+  if (window.visualViewport) { visualViewport.addEventListener("resize", placeName); visualViewport.addEventListener("scroll", placeName); }
+  game.name = {
+    open: function () {
+      field.value = ""; submitted = false;
+      // 글자판이 올라오면 창이 작아지는 브라우저가 있다. 그동안 뒤의 게임 화면이 흔들리지 않게 크기를 붙잡아 둔다.
+      frozen = $("screen").getBoundingClientRect();
+      $("screen").style.cssText = "inset:auto;left:0;top:0;width:" + frozen.width + "px;height:" + frozen.height + "px";
+      panel.classList.add("on");
+      placeName();
+      field.focus();
+    },
+    close: function () {
+      if (!frozen) return;
+      frozen = null;
+      field.blur();
+      panel.classList.remove("on");
+      // 글자판이 다 내려간 뒤에 크기를 돌려놓는다.
+      setTimeout(function () { if (!frozen) { $("screen").style.cssText = ""; scrollTo(0, 0); fit(); canvas.focus(); } }, 250);
+    },
+    text: function () { return field.value; },
+    take: function () { var was = submitted; submitted = false; return was; },
+    show: function (count, notice, over) {
+      if ($("count").textContent !== count) $("count").textContent = count;
+      if ($("notice").textContent !== notice) $("notice").textContent = notice;
+      $("count").classList.toggle("over", over);
+    }
+  };
+  panel.firstElementChild.addEventListener("submit", function (e) { e.preventDefault(); submitted = true; });
+  // 한글을 조합하던 중의 엔터는 submit이 오지 않는 브라우저가 있다. 조합 중인 글자도 field.value에 들어 있다.
+  var enter = false;
+  field.addEventListener("keydown", function (e) { e.stopPropagation(); enter = e.key === "Enter" || e.keyCode === 13 || e.code === "Enter"; });
+  field.addEventListener("keyup", function (e) { e.stopPropagation(); if (enter && (e.key === "Enter" || e.code === "Enter")) submitted = true; enter = false; });
+  field.addEventListener("keypress", function (e) { e.stopPropagation(); });
+
+  // ---- 브라우저가 끼어드는 일 막기 ----
+  ["contextmenu", "gesturestart", "gesturechange", "dblclick", "selectstart", "dragstart"].forEach(function (kind) {
+    document.addEventListener(kind, function (e) { if (e.target !== field) e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener("touchmove", function (e) { if (e.target !== field) e.preventDefault(); }, { passive: false });
+
+  // ---- 소리와 멈춤 ----
+  function wake() {
+    var a = game.audio && game.audio();
+    if (a && !document.hidden && a.state !== "running" && a.state !== "closed") a.resume().catch(function () {});
+  }
+  document.addEventListener("visibilitychange", function () {
+    var a = game.audio && game.audio();
+    if (!a) return;
+    // 가려진 동안에는 브라우저가 그리기를 멈춰 이야기도 함께 멈춘다. 소리는 여기서 멈춘다.
+    if (document.hidden) a.suspend().catch(function () {}); else wake();
+  });
+  addEventListener("pageshow", wake);
+  ["pointerup", "touchend", "keydown"].forEach(function (kind) { addEventListener(kind, wake, true); });
+
+  // 웹의 소리 형식(AAC)은 맨 앞을 조금 잃고 끝에 빈 자리가 붙어, 그대로 되풀이하면 끊긴다.
+  // 그래서 빌드할 때 되풀이하는 소리의 앞뒤를 0.2초씩 이어 붙여 두고(BuildTool), 여기서 원래 길이만큼만 잘라 쓴다.
+  (function () {
+    var loops = [32, 65.454535147392292], lead = 0.2, proto = (window.BaseAudioContext || window.AudioContext || window.webkitAudioContext).prototype, decode = proto.decodeAudioData;
+    function seamless(context, b) {
+      var sec = loops.filter(function (s) { return Math.abs(b.duration - s - 2 * lead) < lead * 0.7; })[0];
+      if (!sec) return b;
+      var n = Math.round(sec * b.sampleRate), at = Math.round(lead * b.sampleRate), out = context.createBuffer(b.numberOfChannels, n, b.sampleRate);
+      for (var c = 0; c < b.numberOfChannels; c++) out.getChannelData(c).set(b.getChannelData(c).subarray(at, at + n));
+      return out;
+    }
+    proto.decodeAudioData = function (data, done, fail) {
+      var context = this;
+      return new Promise(function (yes, no) {
+        decode.call(context, data, function (b) { b = seamless(context, b); if (done) done(b); yes(b); },
+          function (e) { if (fail) { fail(e); yes(null); } else no(e); });
+      });
+    };
+  })();
+
+  // 1초에 몇 번 그리는 화면인지 5초마다 잠깐 잰다.
+  function measure() {
+    var times = [];
+    requestAnimationFrame(function step(t) {
+      times.push(t);
+      if (times.length < 20) return requestAnimationFrame(step);
+      var gaps = times.slice(1).map(function (v, i) { return v - times[i]; }).sort(function (a, b) { return a - b; });
+      game.refresh = Math.round(1000 / gaps[gaps.length >> 1]);
+      setTimeout(measure, 5000);
+    });
+  }
+
+  function start(sound) {
+    game.soundOn = sound;
+    wake();
+    gate.classList.add("gone");
+    canvas.focus();
+    setTimeout(function () { gate.style.display = "none"; }, 700);
+  }
+  $("loud").onclick = function () { start(true); };
+  $("quiet").onclick = function () { start(false); };
+  $("wide").onclick = game.widen;
+  if (!game.canWiden()) $("wide").style.display = "none";
+  function wideText() { $("wide").textContent = game.isWide() ? "전체 화면 끄기" : "전체 화면"; }
+  document.addEventListener("fullscreenchange", wideText);
+  document.addEventListener("webkitfullscreenchange", wideText);
+
+  // ---- 받기 ----
+  function fill(k) { $("fill").style.width = Math.round(k * 100) + "%"; }
+  function trouble(text) { $("bar").style.display = "none"; $("trouble").style.display = "block"; $("trouble").textContent = text; }
+
+  fit();
+  measure();
+  var gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl) return trouble("이 브라우저에서는 열 수 없어요. 브라우저를 최신으로 바꾸거나 다른 브라우저로 열어 주세요.");
+  // 그림은 기기의 그래픽 장치가 바로 읽는 형식으로 두 벌이 있고, 맞는 한 벌만 받는다.
+  var kind = query.get("art") || (gl.getExtension("WEBGL_compressed_texture_astc") ? "astc" : "bc7");
+  var lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+  var base = kind + "/Game", version = "?v=202701010217";
+  var script = document.createElement("script");
+  script.src = base + ".loader.js" + version;
+  script.onerror = function () { trouble("게임을 받지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요."); };
+  script.onload = function () {
+    createUnityInstance(canvas, {
+      dataUrl: base + ".data" + "Game.data.unityweb".replace(/^.*?\.data/, "") + version,
+      frameworkUrl: base + ".framework.js" + "Game.framework.js.unityweb".replace(/^.*?\.framework\.js/, "") + version,
+      codeUrl: base + ".wasm" + "Game.wasm.unityweb".replace(/^.*?\.wasm/, "") + version,
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "FanGame", productName: "접은 게임의 최애가 나를 기억한다", productVersion: "202701010217",
+      // 아주 촘촘한 휴대폰 화면에서도 두 배까지만 그린다. 뜨거워지지 않고, 눈으로는 구별되지 않는다.
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      showBanner: function (text, type) { if (type === "error") trouble("게임을 여는 중에 문제가 생겼어요. 페이지를 다시 열어 주세요."); console.log(type, text); }
+    }, function (k) { fill(k * 0.97); }).then(function (instance) { game.instance = instance; })
+      .catch(function (e) { console.error(e); trouble("게임을 열지 못했어요. 다른 창을 닫고 다시 열어 주세요."); });
+  };
+  document.body.appendChild(script);
+})();
+</script>
+</body>
+</html>
